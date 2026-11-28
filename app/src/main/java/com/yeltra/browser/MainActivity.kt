@@ -72,6 +72,7 @@ class Tab(val web: WebView, val isPrivate: Boolean, var popup: Boolean = false) 
     var thumb: Bitmap? = null
     var clearNext = false
     var error = false
+    var opener: Tab? = null
     val isHome: Boolean get() = url.isEmpty()
 }
 
@@ -424,6 +425,8 @@ class MainActivity : AppCompatActivity() {
         content.removeView(t.web)
         t.web.stopLoading()
         t.web.destroy()
+        val wasCurrent = i == cur
+        val op = t.opener
         tabs.removeAt(i)
         if (tabs.isEmpty()) {
             cur = -1
@@ -435,6 +438,7 @@ class MainActivity : AppCompatActivity() {
             i == cur -> minOf(i, tabs.size - 1)
             else -> cur
         }
+        if (wasCurrent && op != null && tabs.contains(op)) cur = tabs.indexOf(op)
         selectTab(cur)
     }
 
@@ -527,9 +531,23 @@ class MainActivity : AppCompatActivity() {
         countTv.text = n.toString()
     }
 
+    /** Goes back one real page, skipping any blocked/error page so Back never loops. */
+    private fun stepBack(t: Tab): Boolean {
+        val list = t.web.copyBackForwardList()
+        var i = list.currentIndex - 1
+        if (t.error) {
+            val bad = t.url
+            while (i >= 0 && list.getItemAtIndex(i).url == bad) i--
+        }
+        if (i < 0) return false
+        t.web.goBackOrForward(i - list.currentIndex)
+        return true
+    }
+
     private fun navBack() {
         val t = current ?: return
-        if (t.web.canGoBack() && !t.isHome) t.web.goBack() else if (!t.isHome) goHome(t)
+        if (t.isHome) return
+        if (!stepBack(t)) goHome(t)
     }
 
     private fun handleBack() {
@@ -547,7 +565,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         when {
-            t.web.canGoBack() && !t.isHome -> t.web.goBack()
+            !t.isHome && stepBack(t) -> {}
             tabs.size > 1 -> closeTab(cur)
             !t.isHome -> goHome(t)
             else -> moveTaskToBack(true)
@@ -661,8 +679,9 @@ class MainActivity : AppCompatActivity() {
             h1{font-size:22px;margin:0 0 8px}
             p{color:$sub;font-size:15px;margin:0 0 24px;word-break:break-word}
             a{background:#0A84FF;color:#fff;text-decoration:none;padding:12px 28px;border-radius:14px;font-size:16px;font-weight:600}
+            a.b{background:transparent;color:#0A84FF;display:block;margin-top:16px}
             </style></head><body>
-            <h1>$title</h1><p>$safeMsg</p><a href="$safeUrl">Try Again</a>
+            <h1>$title</h1><p>$safeMsg</p><a href="$safeUrl">Try Again</a><a class="b" href="yeltra://back">Go Back</a>
             </body></html>
         """.trimIndent()
     }
@@ -694,6 +713,14 @@ class MainActivity : AppCompatActivity() {
                     return true
                 }
                 return false
+            }
+            if (s == "yeltra") {
+                content.post {
+                    if (!stepBack(tab)) {
+                        if (tabs.size > 1) closeTab(tab) else goHome(tab)
+                    }
+                }
+                return true
             }
             if (s == "about" || s == "data" || s == "blob" || s == "javascript") return false
             if (s == "file" || s == "content") return true
@@ -776,6 +803,7 @@ class MainActivity : AppCompatActivity() {
                 return false
             }
             val nt = openTab("", tab.isPrivate, popup = true)
+            nt.opener = tab
             val transport = resultMsg.obj as WebView.WebViewTransport
             transport.webView = nt.web
             resultMsg.sendToTarget()
@@ -856,8 +884,13 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(24), dp(72), dp(24), dp(24))
         }
-        col.addView(tv("YELTRA", 34f, cText, true).apply { letterSpacing = 0.18f })
-        col.addView(tv("Fast. Private. Clean.", 15f, cSub).apply { setPadding(0, dp(4), 0, dp(24)) })
+        col.addView(ImageView(this).apply {
+            setImageResource(R.drawable.yeltra_logo)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            background = rounded(Color.BLACK, 28)
+            clipToOutline = true
+            outlineProvider = ViewOutlineProvider.BACKGROUND
+        }, LinearLayout.LayoutParams(dp(132), dp(132)).apply { bottomMargin = dp(24) })
 
         val search = tv("Search or enter website", 16f, cSub).apply {
             gravity = Gravity.CENTER_VERTICAL
