@@ -20,7 +20,7 @@ object Icons {
     const val SHIELD = "M12,2.5 L4.5,5.5 L4.5,11.5 C4.5,16.5 7.7,20.3 12,21.5 C16.3,20.3 19.5,16.5 19.5,11.5 L19.5,5.5 Z"
 }
 
-class PathIcon(data: String, private val stroke: Boolean, var tint: Int) : Drawable() {
+class PathIcon(data: String, private val stroke: Boolean, var iconColor: Int) : Drawable() {
     private val path: Path = PathParser.createPathFromPathData(data)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         strokeCap = Paint.Cap.ROUND
@@ -35,7 +35,7 @@ class PathIcon(data: String, private val stroke: Boolean, var tint: Int) : Drawa
         canvas.save()
         canvas.translate(b.left + (b.width() - 24 * s) / 2f, b.top + (b.height() - 24 * s) / 2f)
         canvas.scale(s, s)
-        paint.color = tint
+        paint.color = iconColor
         paint.alpha = alphaValue
         paint.style = if (stroke) Paint.Style.STROKE else Paint.Style.FILL
         paint.strokeWidth = 2f
