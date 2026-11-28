@@ -520,7 +520,7 @@ class MainActivity : AppCompatActivity() {
         val t = current ?: return
         val host = Uri.parse(t.url).host
         val on = Store.adblock && (host == null || !Store.isAllowed(host))
-        (shieldBtn.drawable as PathIcon).tint = if (on) cGreen else cSub
+        (shieldBtn.drawable as PathIcon).iconColor = if (on) cGreen else cSub
         shieldBtn.invalidate()
         val n = t.blocked.get()
         countTv.visibility = if (n > 0 && !t.isHome) View.VISIBLE else View.GONE
