@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="yeltra_icon_bg">#0A84FF</color>
+    <color name="yeltra_icon_bg">#000000</color>
     <style name="Theme.Yeltra" parent="Theme.MaterialComponents.DayNight.NoActionBar" />
 </resources>
